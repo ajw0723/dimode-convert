@@ -145,8 +145,9 @@ table.dq td{vertical-align:top}.dqon td{background:#f6fafc}.dqd{display:grid;gri
 <details id="edu" class="acc"><summary class="acch"><span>🏫 교육국 (유년부·유치부 등 부서헌금) 직접 입력</span><span class="arr">▸</span></summary><div class="body">
 <p><small>부서에서 받은 헌금을 종이양식과 같은 방식으로 입력합니다. 이 컴퓨터 안에서만 처리됩니다.</small></p>
 <label for="dept">부서</label><select id="dept"><option>태영아국</option><option>유아국</option><option>유치국</option><option selected>유년국</option><option>초등국</option><option>중등국</option><option>고등국</option><option>대학국</option><option>사랑국</option></select>
-<label for="ddate">예배일자</label><input id="ddate" type="date">
-<p><small>지난 주일 헌금을 다음 주에 입력하므로 지난 주일로 채워 둡니다. 디모데 비고에 이 날짜와 부서 이름이 적히고, 예배 칸은 「교육국」(사랑국 제외)입니다.</small></p>
+<label for="ddate">입력일자</label><input id="ddate" type="date">
+<label for="wdate">예배일자</label><input id="wdate" type="date">
+<p><small>교육국은 입력하는 날과 예배일자가 다릅니다. 디모데 비고에는 <b>예배일자</b>와 부서 이름이 적히고, 예배 칸은 「교육국」(사랑국 제외)입니다. 예배일자는 지난 주일로 채워 둡니다.</small></p>
 <label for="dprep">담당자(이름) — 필수</label><input id="dprep" type="text" placeholder="예: 김유아">
 <h3>헌금 목록 — 체크한 항목만 아래 입력칸이 보입니다</h3><div class="checks" id="dchecks"></div>
 <div class="cols" id="dcols"></div>
@@ -447,8 +448,8 @@ SLOTS.forEach(([k,l])=>{
   col.innerHTML="<h4>"+l+"</h4>"+(k==="festival"?'<select class="fs"><option value="">— 절기를 골라주세요 —</option>'+FEST.map(f=>"<option>"+f+"</option>").join("")+"</select>":"")+'<div class="lst"></div><button type="button" class="sub add">+ 추가</button><div class="tot">총 <span class="ct">0</span>원</div>';
   const lst=col.querySelector(".lst");addRow2(lst);col.querySelector(".add").onclick=()=>addRow2(lst,true);E("dcols").append(col);
   lab.querySelector("input").onchange=e=>{col.hidden=!e.target.checked;};});
-/* 기본값은 지난 주일 (오늘이 주일이면 한 주 전) */
-{const n=new Date();n.setDate(n.getDate()-(n.getDay()||7));E("ddate").value=new Date(n-n.getTimezoneOffset()*60000).toISOString().slice(0,10);}
+/* 입력일자 = 오늘, 예배일자 = 지난 주일 (오늘이 주일이면 한 주 전) */
+{const iso=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);const n=new Date();E("ddate").value=iso(n);n.setDate(n.getDate()-(n.getDay()||7));E("wdate").value=iso(n);}
 E("go3").onclick=async()=>{const err=t=>{E("err").textContent=t};err("");E("eduout").innerHTML="";
   if(!E("dprep").value.trim()){err("담당자 이름을 입력하세요.");return;}
   const cats=[];let bad="";
@@ -461,7 +462,7 @@ E("go3").onclick=async()=>{const err=t=>{E("err").textContent=t};err("");E("eduo
   if(!cats.length){err("입력된 항목이 하나도 없습니다.");return;}
   E("go3").disabled=true;
   try{await dmEngine();
-    const r=JSON.parse(DM.py.globals.get("run_dept")(JSON.stringify({dept:E("dept").value,date:E("ddate").value,cats})));
+    const r=JSON.parse(DM.py.globals.get("run_dept")(JSON.stringify({dept:E("dept").value,date:E("wdate").value,cats})));
     if(r.error){err("확인이 필요합니다: "+r.error);}
     else{const d=E("ddate").value.replace(/-/g,""),name="디모데업로드_"+E("dept").value+"_"+d+".xlsx";
       E("eduout").innerHTML=`<h2>변환 완료</h2><div class="card" style="text-align:center">${esc(d+" · "+E("dept").value)} · ${r.count}건 · <b>${won(r.amount)}</b>
